@@ -2,10 +2,13 @@
 
 ## Supported Versions
 
+Only the latest minor release gets fixes; upgrade to receive them
+(`uv tool upgrade tesla-cli` or `docker compose pull`).
+
 | Version | Supported |
 |---------|-----------|
-| 4.8.x   | ✅         |
-| < 4.8   | ❌         |
+| 5.6.x   | ✅         |
+| < 5.6   | ❌         |
 
 ## Reporting a Vulnerability
 
@@ -37,6 +40,14 @@ We will respond within 48 hours and provide a fix timeline.
   by GitHub Support, and contaminated PyPI sdists were deleted. Since 5.4.0
   the CLI refuses to write backups/exports inside a git work tree and writes
   them `0600` under `~/.tesla-cli/backups/`.
+
+## Dependency checks
+
+The `Dependency audit` workflow fails when a shipped dependency has a known
+vulnerability: every package in `uv.lock` (pip-audit, all extras) and the
+dashboard's production npm packages (`npm audit --omit=dev`). It runs on every
+PR, on `main`, and weekly, so a vulnerability disclosed after a release turns
+`main` red. Dependabot (`.github/dependabot.yml`) opens weekly update PRs.
 
 ## Publication checks
 

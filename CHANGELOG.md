@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Dependencies updated to versions without known vulnerabilities.** The
+  5.6.0 lockfile had published advisories in 22 Python packages, including
+  ones on the network path (starlette, aiohttp, pyjwt, urllib3, requests,
+  cryptography), and in the dashboard's axios / form-data /
+  follow-redirects. All are now on fixed versions (FastAPI 0.166, starlette
+  1.10, cryptography 51, pillow 13, …); the unit suite passes unchanged.
+- **New `Dependency audit` CI workflow** (pip-audit over `uv.lock`, `npm audit`
+  over the dashboard's production packages) on every PR, on `main` and
+  weekly; **Dependabot** opens weekly update PRs.
+- `SECURITY.md` listed 4.8.x as the supported version; it now says only the
+  latest minor (5.6.x) gets fixes.
+
+### Fixed
+
+- Three unit tests reached the internet (fueleconomy.gov, shipinfo.net, an
+  MQTT broker). They are mocked now, and a test fixture fails any unit test
+  that resolves a non-loopback host.
+
 ## [5.6.0] - 2026-11-18
 
 Multi-stop routes now advance on their own when the car arrives, driven by

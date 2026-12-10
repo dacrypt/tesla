@@ -15,11 +15,11 @@ DOC = Path(__file__).resolve().parent.parent / "docs" / "smart-home.md"
 def _routes() -> set[tuple[str, str]]:
     from tesla_cli.api.app import create_app
 
-    out = set()
-    for r in create_app().routes:
-        for m in getattr(r, "methods", None) or ():
-            out.add((m, r.path.rstrip("/")))
-    return out
+    return {
+        (method.upper(), path.rstrip("/"))
+        for path, ops in create_app().openapi()["paths"].items()
+        for method in ops
+    }
 
 
 def _normalise(path: str) -> str:

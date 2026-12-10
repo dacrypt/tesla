@@ -1,0 +1,55 @@
+name: Dependency audit
+
+# Fails when a dependency that ships to users has a known vulnerability:
+# every locked Python package (all extras: the PyPI package and the Docker
+# image install from uv.lock) and the dashboard's production npm packages,
+# which are bundled into the wheel. Dev-only UI tooling (vite, vitest,
+# cypress) is not shipped and is left to Dependabot.
+#
+# Runs on PRs and pushes to main, and weekly so a vulnerability published
+# after a release still turns this red on main.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python dependencies (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+      - name: Export the lockfile with hashes
+        run: uv export --frozen --all-extras --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
+      - name: Audit
+        run: >-
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt"
+          --require-hashes --disable-pip --progress-spinner off
+
+  ui:
+    name: Dashboard production dependencies (npm audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm audit --omit=dev --audit-level=high

@@ -71,7 +71,10 @@ def test_init_reports_automation_counts(client, tmp_path, monkeypatch):
     monkeypatch.setattr(
         automation.AutomationEngine.__init__, "__defaults__", (rules,), raising=False
     )
-    with patch("tesla_cli.api.routes.init.load_config", return_value=Config()):
+    with (
+        patch("tesla_cli.api.routes.init.load_config", return_value=Config()),
+        patch("tesla_cli.core.computed._get_epa_data", return_value={}),
+    ):
         r = client.get("/api/init")
     assert r.status_code == 200
     assert r.json()["automations"] == {"total": 2, "enabled": 1}
@@ -99,5 +102,6 @@ def test_service_appointments_calls_backend_without_vin(client):
     "path", ["/api/scenes/", "/api/service/reminders", "/api/energy/mgmt/sites"]
 )
 def test_previously_unmounted_routers_are_reachable(client, path):
-    paths = {getattr(r, "path", "") for r in client.app.routes}
-    assert path in paths
+    # The OpenAPI schema lists every mounted route; app.routes stays nested for
+    # included routers in newer FastAPI.
+    assert path in client.app.openapi()["paths"]

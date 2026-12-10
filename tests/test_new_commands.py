@@ -7980,8 +7980,9 @@ class TestDossierMigration:
         assert result.exit_code == 0
 
     def test_order_ships(self):
-        result = _run("order", "ships")
-        assert result.exit_code in (0, 1)  # may fail without network
+        with patch("tesla_cli.core.backends.dossier.fetch_tesla_ships", return_value=[]):
+            result = _run("order", "ships")
+        assert result.exit_code in (0, 1)
 
     # ── Vehicle identity ──
 
