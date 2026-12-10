@@ -143,7 +143,9 @@ uv run pytest -k "charge" -x                # by keyword
 
 Test patterns to follow:
 - Mock at `commands.<module>.get_vehicle_backend`, not deeper
-- Use `pytest-httpx` for all external HTTP mocking — no real API calls in unit tests
+- Use `pytest-httpx` for all external HTTP mocking — no real API calls in unit tests.
+  An autouse fixture in `tests/conftest.py` blocks non-loopback DNS and fails the
+  test with the host it tried; mark genuinely online tests `@pytest.mark.integration`.
 - For TeslaMate commands, patch `commands.teslaMate._backend`
 - Version assertions: `>= Version("X.Y.Z")`, never exact match
 - SSE routes: test via source-code analysis, not `TestClient.stream()` (hangs on infinite generators)

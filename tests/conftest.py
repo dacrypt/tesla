@@ -27,6 +27,49 @@ class CliResult:
         self.exception = result.exception
 
 
+_LOOPBACK = {"localhost", "127.0.0.1", "::1", "testserver", "0.0.0.0", "", None}
+
+
+@pytest.fixture(autouse=True)
+def _no_real_network(request, monkeypatch):
+    """Unit tests must not reach the network (CLAUDE.md: "No real API calls").
+
+    Any non-loopback DNS lookup fails like an offline machine would, and the test
+    then fails with the host it tried, so a missing mock is found instead of
+    silently depending on (and slowing down on) the internet. Tests marked
+    ``integration`` are exempt. pytest-httpx and TestClient never resolve
+    hosts, so they are unaffected.
+    """
+    if request.node.get_closest_marker("integration"):
+        yield
+        return
+    import socket
+
+    # With a proxy configured, HTTP clients resolve only the (local) proxy and the
+    # real host would slip past the check below.
+    for var in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy"):
+        monkeypatch.delenv(var, raising=False)
+    real = socket.getaddrinfo
+    attempted: list[str] = []
+
+    def guarded(host, *args, **kwargs):
+        name = host.decode() if isinstance(host, bytes) else host
+        if name in _LOOPBACK or str(name).startswith("127."):
+            return real(host, *args, **kwargs)
+        attempted.append(str(name))
+        raise socket.gaierror(socket.EAI_NONAME, f"network disabled in unit tests: {name}")
+
+    monkeypatch.setattr(socket, "getaddrinfo", guarded)
+    yield
+    if attempted:
+        pytest.fail(
+            "unit test tried to reach the network: "
+            + ", ".join(sorted(set(attempted)))
+            + " — mock it, or mark the test @pytest.mark.integration",
+            pytrace=False,
+        )
+
+
 def run_cli(*args: str) -> CliResult:
     """Invoke the tesla CLI and return ANSI-stripped result."""
     return CliResult(_runner.invoke(app, list(args)))

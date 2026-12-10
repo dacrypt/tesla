@@ -91,10 +91,17 @@ class TestMqttStatus:
         cfg = _make_cfg()
         cfg.mqtt.broker = "test.broker.io"
         cfg.mqtt.port = 1883
-        with patch("tesla_cli.cli.commands.mqtt_cmd.load_config", return_value=cfg):
+        client = MagicMock()
+        with (
+            patch("tesla_cli.cli.commands.mqtt_cmd.load_config", return_value=cfg),
+            patch("tesla_cli.cli.commands.mqtt_cmd._require_paho", return_value=True),
+            patch("tesla_cli.cli.commands.mqtt_cmd._make_client", return_value=client),
+        ):
             r = _run("mqtt", "status")
         assert r.exit_code == 0
         assert "test.broker.io" in r.output
+        client.connect.assert_called_once_with("test.broker.io", 1883, keepalive=5)
+        assert "OK" in r.output
 
     def test_status_json_mode(self):
         cfg = _make_cfg()

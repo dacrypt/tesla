@@ -68,7 +68,8 @@ confirm the version on PyPI. Details: CONTRIBUTING.md → Releasing.
 - **Mock boundary**: patch at `commands.<module>.get_vehicle_backend`, not deeper
 - **TeslaMate**: patch `commands.teslaMate._backend`
 - **HTTP**: `pytest-httpx` for all external API mocking
-- **No real API calls** in unit suite — all mocked
+- **No real API calls** in unit suite — all mocked; `tests/conftest.py` fails any
+  test that resolves a non-loopback host (mark real-network tests `integration`)
 
 ## Adding features (checklist)
 
